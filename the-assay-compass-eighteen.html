@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Guild of Better — The Assay Compass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Spectral:ital,wght@0,300;0,400;0,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gb-black: #0b0a08;
+    --gb-bone: #ece5d6;
+    --gb-taupe: #b3a892;
+    --gb-muted: #7d7363;
+    --gb-gold: #c8862c;
+    --gb-gold-2: #9c6a22;
+    --gb-rule: #2a2620;
+    --gb-silver: #b9b2a6;
+
+    --font-display: 'Oswald', sans-serif;
+    --font-serif: 'Spectral', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--gb-black);
+    color: var(--gb-taupe);
+    font-family: var(--font-serif);
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+    padding: 40px 16px 48px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Masthead */
+  .mast {
+    text-align: center;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--gb-rule);
+    margin-bottom: 8px;
+    width: 100%;
+    max-width: 680px;
+  }
+  .shield { width: 76px; height: 95px; margin: 0 auto 16px; }
+  .shield svg { width: 100%; height: 100%; display: block; }
+  .glyph {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: .34em;
+    font-size: 13px;
+    color: var(--gb-gold);
+    text-transform: uppercase;
+    text-indent: .34em;
+    margin-bottom: 12px;
+  }
+  .titleblock h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .015em;
+    font-size: clamp(30px, 5vw, 46px);
+    color: var(--gb-bone);
+    margin: 0 0 16px;
+  }
+  .explainer {
+    font-size: 15px;
+    color: var(--gb-taupe);
+    max-width: 34em;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+  .explainer strong { color: var(--gb-bone); font-weight: 600; }
+
+  /* Compass scaler — keeps the circle responsive without breaking absolute geometry */
+  .stage {
+    width: 100%;
+    max-width: 980px;
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+  }
+  .scaler {
+    width: 980px;
+    height: 980px;
+    transform-origin: top center;
+    flex-shrink: 0;
+  }
+
+  .compass-canvas {
+    position: relative;
+    width: 980px;
+    height: 980px;
+  }
+
+  /* Central Guild hub */
+  .center-hub {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    width: 188px;
+    height: 188px;
+    background: #0f0e0b;
+    border: 2px solid var(--gb-gold);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 50px rgba(0,0,0,0.85), inset 0 0 22px rgba(200,134,44,0.12);
+  }
+  .center-hub-shield { width: 54px; height: 66px; margin-bottom: 8px; }
+  .center-hub-shield svg { width: 100%; height: 100%; display: block; }
+  .center-glyph {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: .24em;
+    font-size: 9px;
+    color: var(--gb-gold);
+    text-transform: uppercase;
+    text-indent: .24em;
+    margin-bottom: 3px;
+  }
+  .center-label {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.16em;
+    color: var(--gb-bone);
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  /* Concentric guides */
+  .radial-ring {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border: 1px dashed var(--gb-rule);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .ring-1 { width: 188px; height: 188px; border-style: solid; }
+  .ring-2 { width: 470px; height: 470px; }
+  .ring-3 { width: 760px; height: 760px; }
+  .ring-4 { width: 900px; height: 900px; border-color: #1c1915; }
+
+  /* Sector dividers — six spokes */
+  .axis-line {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 900px;
+    height: 1px;
+    transform-origin: center;
+    background: linear-gradient(90deg, transparent 0%, var(--gb-rule) 12%, transparent 46%, transparent 54%, var(--gb-rule) 88%, transparent 100%);
+    pointer-events: none;
+  }
+
+  .suit-label-node, .signal-node {
+    position: absolute;
+    top: 50%; left: 50%;
+  }
+  .suit-label-text {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    background: var(--gb-black);
+    padding: 4px 13px;
+    white-space: nowrap;
+    border-radius: 2px;
+  }
+
+  .signal-anchor {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 150px;
+  }
+  .node-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-bottom: 9px;
+  }
+  .node-id {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--gb-muted);
+    margin-bottom: 3px;
+  }
+  .node-concept {
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--gb-silver);
+    margin-bottom: 4px;
+  }
+  .node-desc {
+    font-family: var(--font-serif);
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--gb-muted);
+  }
+
+  .footer {
+    margin-top: 8px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gb-muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="shield" aria-hidden="true">
+    <svg viewBox="0 0 128 160">
+      <defs>
+        <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#d8d2c6"/><stop offset=".5" stop-color="#8a8275"/>
+          <stop offset="1" stop-color="#cfc8bb"/>
+        </linearGradient>
+        <radialGradient id="face" cx=".5" cy=".4" r=".7">
+          <stop offset="0" stop-color="#1d1a16"/><stop offset="1" stop-color="#0c0b09"/>
+        </radialGradient>
+      </defs>
+      <path d="M64 6 C104 6 120 34 120 64 C120 104 90 138 64 154 C38 138 8 104 8 64 C8 34 24 6 64 6 Z" fill="url(#face)" stroke="url(#rim)" stroke-width="3"/>
+      <path d="M64 14 C98 14 112 38 112 64 C112 99 86 130 64 145 C42 130 16 99 16 64 C16 38 30 14 64 14 Z" fill="none" stroke="#3a352c" stroke-width="1"/>
+      <g fill="#cfc8bb">
+        <circle cx="64" cy="20" r="2"/><circle cx="98" cy="44" r="2"/>
+        <circle cx="98" cy="86" r="2"/><circle cx="30" cy="44" r="2"/>
+        <circle cx="30" cy="86" r="2"/><circle cx="64" cy="138" r="2"/>
+      </g>
+      <g stroke="#cfc8bb" stroke-width="1.4" fill="none" opacity=".92">
+        <polygon points="64,40 70,64 64,88 58,64"/>
+        <polygon points="40,64 64,58 88,64 64,70"/>
+        <polygon points="64,44 82,82 46,82" opacity=".55"/>
+        <polygon points="64,84 82,46 46,46" opacity=".55"/>
+      </g>
+      <circle cx="64" cy="64" r="4.5" fill="#1a1713" stroke="#cfc8bb" stroke-width="1.2"/>
+      <text x="64" y="120" text-anchor="middle" font-family="Spectral, Georgia, serif" font-size="17" fill="#ece5d6" letter-spacing="2">GB</text>
+    </svg>
+  </div>
+  <div class="glyph">The Guild of Better</div>
+  <div class="titleblock"><h1>The Assay Compass</h1></div>
+  <p class="explainer">
+    Eighteen hard targets across six structural categories, set around the Guild at the centre &mdash; a test of whether a business <strong>gives more than it takes</strong>, to its customers and to the world that bears the consequences of its work, and whether that standard is hardwired into its core architecture.
+  </p>
+</header>
+
+<div class="stage">
+  <div class="scaler" id="scaler">
+    <div class="compass-canvas" id="canvas">
+
+      <div class="radial-ring ring-4"></div>
+      <div class="radial-ring ring-3"></div>
+      <div class="radial-ring ring-2"></div>
+
+      <div class="axis-line" style="transform: translate(-50%, -50%) rotate(0deg);"></div>
+      <div class="axis-line" style="transform: translate(-50%, -50%) rotate(30deg);"></div>
+      <div class="axis-line" style="transform: translate(-50%, -50%) rotate(60deg);"></div>
+      <div class="axis-line" style="transform: translate(-50%, -50%) rotate(90deg);"></div>
+      <div class="axis-line" style="transform: translate(-50%, -50%) rotate(120deg);"></div>
+      <div class="axis-line" style="transform: translate(-50%, -50%) rotate(150deg);"></div>
+
+      <div class="radial-ring ring-1"></div>
+
+      <div class="center-hub">
+        <div class="center-hub-shield">
+          <svg viewBox="0 0 128 160">
+            <path d="M64 6 C104 6 120 34 120 64 C120 104 90 138 64 154 C38 138 8 104 8 64 C8 34 24 6 64 6 Z" fill="none" stroke="#cfc8bb" stroke-width="2"/>
+            <g stroke="#cfc8bb" stroke-width="1.4" fill="none" opacity=".92">
+              <polygon points="64,40 70,64 64,88 58,64"/>
+              <polygon points="40,64 64,58 88,64 64,70"/>
+            </g>
+            <circle cx="64" cy="64" r="4.5" fill="#1a1713" stroke="#cfc8bb" stroke-width="1.2"/>
+          </svg>
+        </div>
+        <div class="center-glyph">The Guild of</div>
+        <div class="center-label">Better</div>
+      </div>
+
+      <div id="compass-sectors"></div>
+
+    </div>
+  </div>
+</div>
+
+<div class="footer">Provisional &mdash; a recommendation to the Hall, not a struck mark</div>
+
+<script>
+(function(){
+  const suits = [
+    { name: "The Product", color: "#c8862c",
+      signals: [
+        { n: "01", t: "The Hold", d: "Held the standard at a cost" },
+        { n: "02", t: "The Wall", d: "Standard built into the work" },
+        { n: "03", t: "The Hunt", d: "Always improving something" }
+      ]},
+    { name: "The People", color: "#cfc8bb",
+      signals: [
+        { n: "04", t: "Regard", d: "You respect your customers" },
+        { n: "05", t: "Proximity", d: "Makers meet real users" },
+        { n: "06", t: "The Expert Customer", d: "Insiders choose you" }
+      ]},
+    { name: "The Standard", color: "#9c6a22",
+      signals: [
+        { n: "07", t: "The Clean Price", d: "No hidden complexity" },
+        { n: "08", t: "The Mark", d: "A promise you'd pay to keep" },
+        { n: "09", t: "The Burn", d: "Bad work angers you" }
+      ]},
+    { name: "The System", color: "#8a8275",
+      signals: [
+        { n: "10", t: "The Human Override", d: "A real person can fix it" },
+        { n: "11", t: "The Open Door", d: "Easy to leave as to join" },
+        { n: "12", t: "The Choice", d: "A tech you refused" }
+      ]},
+    { name: "The Commitment", color: "#7a848d",
+      signals: [
+        { n: "13", t: "The Named Failure", d: "Name it, fix the system" },
+        { n: "14", t: "The Unrequired Yes", d: "Quality nobody required" },
+        { n: "15", t: "The Refusal", d: "Said no to bad growth" }
+      ]},
+    { name: "The World", color: "#6f8f6a",
+      signals: [
+        { n: "16", t: "The Footprint", d: "Largest harm, wired down" },
+        { n: "17", t: "The Hands", d: "How the workforce is treated" },
+        { n: "18", t: "The Commons", d: "Net contributor or extractor" }
+      ]}
+  ];
+
+  const root = document.getElementById('compass-sectors');
+  const totalSuits = suits.length;
+
+  const suitLabelRadius = 152;  // just outside the central hub
+  const innerRadius = 305;      // signal ring
+  const sigSpread = 22;         // degrees between signals within a suit
+
+  suits.forEach((s, sIdx) => {
+    const suitBaseAngle = (sIdx * (360 / totalSuits)) - 90;
+
+    // Suit label sits on the spoke, near the hub
+    const radSuit = suitBaseAngle * (Math.PI / 180);
+    const lX = Math.cos(radSuit) * suitLabelRadius;
+    const lY = Math.sin(radSuit) * suitLabelRadius;
+
+    const suitNode = document.createElement('div');
+    suitNode.className = 'suit-label-node';
+    suitNode.innerHTML = `<span class="suit-label-text" style="left:${lX}px; top:${lY}px; color:${s.color}; border:1px solid ${s.color}55;">${s.name}</span>`;
+    root.appendChild(suitNode);
+
+    s.signals.forEach((sig, sigIdx) => {
+      const offsetAngle = (sigIdx - 1) * sigSpread;
+      const angle = suitBaseAngle + offsetAngle;
+      const rad = angle * (Math.PI / 180);
+      const x = Math.cos(rad) * innerRadius;
+      const y = Math.sin(rad) * innerRadius;
+
+      const node = document.createElement('div');
+      node.className = 'signal-node';
+      node.innerHTML = `
+        <div class="signal-anchor" style="left:${x}px; top:${y}px;">
+          <div class="node-dot" style="background:${s.color}; border:1px solid ${s.color};"></div>
+          <div class="node-id">// ${sig.n}</div>
+          <div class="node-concept">${sig.t}</div>
+          <div class="node-desc">${sig.d}</div>
+        </div>`;
+      root.appendChild(node);
+    });
+  });
+
+  // Responsive scaling: shrink the fixed 980px compass to fit narrow viewports
+  const scaler = document.getElementById('scaler');
+  const stage = scaler.parentElement;
+  function fit(){
+    const avail = stage.clientWidth;
+    const scale = Math.min(1, avail / 980);
+    scaler.style.transform = `scale(${scale})`;
+    scaler.style.height = (980 * scale) + 'px';
+  }
+  window.addEventListener('resize', fit);
+  fit();
+})();
+</script>
+
+</body>
+</html>
